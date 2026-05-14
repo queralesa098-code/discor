@@ -6,25 +6,31 @@ const fetch = require('node-fetch');
 const app = express();
 const port = process.env.PORT || 3000;
 
+// El webhook lo configuraremos en Render, no aquí.
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
-app.use(cors());
+// Permite peticiones de cualquier lugar (para pruebas)
+app.use(cors()); 
+// Para que entienda JSON
 app.use(express.json());
 
+// Endpoint que recibe los datos de tu web
 app.post('/api/enviar', async (req, res) => {
-    // El cuerpo ahora puede ser { mensaje, ip } o { embeds: [...] }
-    const body = req.body; 
+    const { mensaje, ip } = req.body;
 
-    if (!body) {
-        return res.status(400).send('El cuerpo de la petición está vacío.');
+    if (!mensaje || !DISCORD_WEBHOOK_URL) {
+        return res.status(400).send('Falta el mensaje o el webhook no está configurado.');
     }
 
+    const payload = {
+        content: `**IP:** ${ip}\n${mensaje}`
+    };
+
     try {
-        // Enviamos directamente lo que recibimos. Discord sabrá si es un texto plano o un embed.
         await fetch(DISCORD_WEBHOOK_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify(payload)
         });
         res.status(200).send('OK');
     } catch (error) {
@@ -34,5 +40,5 @@ app.post('/api/enviar', async (req, res) => {
 });
 
 app.listen(port, () => {
-    console.log(🚀 Servidor corriendo en el puerto ${port});
+    console.log(`Servidor corriendo en el puerto ${port}`);
 });
